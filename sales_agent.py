@@ -6,25 +6,25 @@ from google.adk.agents import Agent
 from google.adk.runners import InMemoryRunner
 
 # ==========================================
-# 1. ЗАГРУЗКА НАСТРОЕК
+# 1. LOAD CONFIGURATION
 # ==========================================
 load_dotenv()
 api_key = os.getenv("GOOGLE_API_KEY")
 
 if not api_key:
-    # Fallback: Если .env не сработал, попробуем найти в переменных системы или попросим вставить
-    print("⚠️ API ключ не найден через load_dotenv.")
-    # Если хотите, раскомментируйте строку ниже и вставьте ключ напрямую для теста:
-    # api_key = "ВСТАВЬТЕ_КЛЮЧ_СЮДА" 
+    # Fallback: If .env fails, try system variables or ask for manual input
+    print("⚠️ API key not found via load_dotenv.")
+    # Uncomment the line below to hardcode key for testing:
+    # api_key = "PASTE_KEY_HERE" 
 
 if not api_key:
-    print("❌ ОШИБКА: Ключ не найден. Проверьте .env файл.")
+    print("❌ ERROR: Key not found. Please check your .env file.")
     exit()
 
 os.environ["GOOGLE_API_KEY"] = api_key
 
 # ==========================================
-# 2. ДАННЫЕ (CRM)
+# 2. DATA (MOCK CRM)
 # ==========================================
 PRODUCT_DB = {
     "techpro laptop": {"stock": 12, "price": 1200, "margin": 0.20},
@@ -34,15 +34,15 @@ PRODUCT_DB = {
 }
 
 # ==========================================
-# 3. ИНСТРУМЕНТЫ (Оба теперь Python-функции)
+# 3. TOOLS (Both are now Python functions)
 # ==========================================
 
 def check_inventory_tool(product_name: str) -> str:
     """
-    Ищет товар во внутренней базе данных. 
-    Возвращает остаток, цену и допустимую скидку.
+    Searches for a product in the internal database.
+    Returns stock status, price, and allowable discount.
     """
-    print(f"\n[System] 🔍 CRM Запрос: '{product_name}'...")
+    print(f"\n[System] 🔍 CRM Query: '{product_name}'...")
     product_name = product_name.lower()
     
     found_item = None
@@ -54,78 +54,78 @@ def check_inventory_tool(product_name: str) -> str:
     if found_item:
         name, data = found_item
         max_discount = int(data['margin'] * 100)
-        availability = "✅ В НАЛИЧИИ" if data['stock'] > 0 else "❌ НЕТ НА СКЛАДЕ"
-        return f"CRM: {name.title()} | {availability} ({data['stock']} шт.) | Цена: ${data['price']} | Макс. скидка: {max_discount}%"
+        availability = "✅ IN STOCK" if data['stock'] > 0 else "❌ OUT OF STOCK"
+        return f"CRM: {name.title()} | {availability} ({data['stock']} units) | Price: ${data['price']} | Max Discount: {max_discount}%"
     else:
-        return "CRM: Товар не найден."
+        return "CRM: Product not found."
 
 
 def fake_google_search(query: str) -> str:
     """
-    Симулирует поиск в Google для демо-целей.
-    Возвращает информацию о конкурентах и отзывы.
+    Simulates a Google Search for demo purposes.
+    Returns competitor info and reviews.
     """
     print(f"\n[System] 🌐 Web Search (Simulated): '{query}'...")
     query = query.lower()
     
-    # Простые заготовки ответов для вашего демо-сценария
+    # Simple mock responses for the demo scenario
     if "techpro" in query:
         return """
-        Результаты поиска для TechPro Laptop:
-        1. TechRadar: 'Лучший ноутбук года, отличная батарея (12 часов).'
-        2. Сравнение: TechPro быстрее, чем MacBook Air, но тяжелее.
-        3. Цена конкурентов: Amazon продает похожую модель за $1150.
+        Search results for TechPro Laptop:
+        1. TechRadar: 'Best laptop of the year, excellent battery life (12 hours).'
+        2. Comparison: TechPro is faster than MacBook Air, but slightly heavier.
+        3. Competitor Price: Amazon sells a similar model for $1150.
         """
     elif "monitor" in query:
         return """
-        Результаты поиска для 4K Monitor:
-        1. Отзывы: Отличная цветопередача, подходит для дизайнеров.
-        2. Конкуренты: Модель от Dell стоит на $50 дороже.
+        Search results for 4K Monitor:
+        1. Reviews: Excellent color accuracy, perfect for designers.
+        2. Competitors: A similar model from Dell costs $50 more.
         """
     else:
-        return "Поиск не дал конкретных результатов, но в целом отзывы положительные."
+        return "Search yielded no specific results, but reviews are generally positive."
 
-print("✅ Инструменты готовы.")
+print("✅ Tools are ready.")
 
 # ==========================================
-# 4. СОЗДАНИЕ АГЕНТА
+# 4. AGENT CREATION
 # ==========================================
 sales_agent = Agent(
     name="Enterprise_Sales_Bot",
     model="gemini-2.5-flash",
-    description="Корпоративный помощник.",
+    description="Corporate sales assistant.",
     instruction="""
-    Ты — ассистент менеджера по продажам. 
-    1. Если спрашивают цену/наличие -> используй 'check_inventory_tool'.
-    2. Если спрашивают отзывы/сравнение -> используй 'fake_google_search'.
-    3. Если просят скидку -> посмотри макс. скидку в CRM и предложи чуть меньше.
-    Будь краток.
+    You are a sales manager assistant. 
+    1. If asked for price/availability -> use 'check_inventory_tool'.
+    2. If asked for reviews/comparisons -> use 'fake_google_search'.
+    3. If asked for a discount -> check the max discount in CRM and offer slightly less.
+    Be concise and professional.
     """,
-    # Теперь тут только обычные функции, ошибки быть не должно
+    # Using only standard python functions now
     tools=[check_inventory_tool, fake_google_search] 
 )
 
-print(f"✅ Агент '{sales_agent.name}' создан.")
+print(f"✅ Agent '{sales_agent.name}' created.")
 
 # ==========================================
-# 5. ЗАПУСК
+# 5. EXECUTION
 # ==========================================
 async def main():
     runner = InMemoryRunner(agent=sales_agent)
-    print("\n💼 SALES AGENT ГОТОВ. (Введите 'exit' для выхода)")
+    print("\n💼 SALES AGENT READY. (Type 'exit' to quit)")
     
     while True:
         try:
-            user_input = input("\n👤 Менеджер: ")
+            user_input = input("\n👤 Manager: ")
             if user_input.lower() in ["exit", "quit"]:
                 break
             
-            # Агент работает
+            # Run the agent
             response = await runner.run_debug(user_input)
-            print(f"🤖 Агент: {response[-1].content.parts[0].text}")
+            print(f"🤖 Agent: {response[-1].content.parts[0].text}")
             
         except Exception as e:
-            print(f"Ошибка: {e}")
+            print(f"Error: {e}")
 
 if __name__ == "__main__":
     asyncio.run(main())
